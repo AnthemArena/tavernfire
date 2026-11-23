@@ -137,8 +137,8 @@ export default function ProfileView({ uid }: { uid: string }) {
   const upvotes = answers.reduce((sum, a) => sum + a.entry.upvoteCount, 0);
   const stokes = fires.reduce((sum, f) => sum + f.stokeCount, 0);
   const isMe = user?.uid === uid;
-  // Always open on Answers: it is the made-by-people work, and the order stays the same.
-  const shownTab = tab ?? "answers";
+  // Opens on whichever list has more in it (answers when they are equal).
+  const shownTab = tab ?? (fires.length > answers.length ? "fires" : "answers");
   const since = profile.since
     ? profile.since.toLocaleDateString("en-GB", { month: "long", year: "numeric" })
     : null;
@@ -160,10 +160,6 @@ export default function ProfileView({ uid }: { uid: string }) {
           {isMe && <p className="hint profile-xp-note">Lighting fires and answering earns XP. Upvotes and stokes earn more.</p>}
           {since && <p className="profile-since">Member since {since}</p>}
         </div>
-        <dl className="profile-stats">
-          <Stat label="Upvotes received" value={upvotes} />
-          <Stat label="Stokes received" value={stokes} />
-        </dl>
         {profile.bio ? (
           <p className="profile-bio">{profile.bio}</p>
         ) : (
@@ -173,6 +169,10 @@ export default function ProfileView({ uid }: { uid: string }) {
             </p>
           )
         )}
+        <dl className="profile-stats">
+          <Stat label="Upvotes received" value={upvotes} />
+          <Stat label="Stokes received" value={stokes} />
+        </dl>
         {profile.achievements.some((id) => achievementById(id)) && (
           <div>
           <p className="achievements-label">Achievements</p>
@@ -180,7 +180,7 @@ export default function ProfileView({ uid }: { uid: string }) {
             {profile.achievements.map((id) => {
               const a = achievementById(id);
               return a ? (
-                <li key={id} className="achievement" title={a.description}>
+                <li key={id} className="achievement" title={a.description} data-hint={a.description} tabIndex={0}>
                   {a.name}
                 </li>
               ) : null;
@@ -236,6 +236,9 @@ export default function ProfileView({ uid }: { uid: string }) {
                         {entry.createdAt && <span>Answered {describeAge(entry.createdAt, now)}</span>}
                         {r?.favourite && <span className="badge badge-favourite">Community favourite</span>}
                         {r?.rank != null && <span className="badge badge-rank">{rankLabel(r.rank, r.tied)}</span>}
+                        <span className="card-open" aria-hidden="true">
+                          →
+                        </span>
                       </div>
                     </Link>
                   </li>
@@ -270,7 +273,15 @@ export default function ProfileView({ uid }: { uid: string }) {
                   <div className="meta">
                     <span className="badge">{kindLabel(r.kind)}</span>
                     <PhaseLabel request={r} now={now} />
+                    {r.stokeCount > 0 && (
+                      <span>
+                        {r.stokeCount} {r.stokeCount === 1 ? "stoke" : "stokes"}
+                      </span>
+                    )}
                     <AnswerCount requestId={r.id} own={isMe} />
+                    <span className="card-open" aria-hidden="true">
+                      →
+                    </span>
                   </div>
                 </Link>
               </li>

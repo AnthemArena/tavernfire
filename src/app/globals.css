@@ -2294,25 +2294,25 @@ a:hover {
   border-color: var(--warn-text);
 }
 .profile-stats {
-  grid-template-columns: 1fr;
   gap: 8px;
 }
-/* One tile per row: the label reads in full on the left, the number sits on the right. */
+/* Two small tiles side by side, so the bio and tabs stay near the top. */
 .profile-stat {
-  display: flex;
-  flex-direction: row;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
+  padding: 10px 12px;
 }
 .profile-stat dt {
   white-space: normal;
+  font-size: 13px;
 }
 .profile-stat dd {
-  margin: 0;
-  line-height: 1;
-  font-size: 26px;
+  margin: 2px 0 0;
+  line-height: 1.1;
+  font-size: 24px;
+}
+.card-open {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 600;
 }
 .achievements-label {
   margin: 0 0 6px;
@@ -2822,4 +2822,43 @@ a.spark-link:focus-visible {
 .request-card-linked .by-line a {
   position: relative;
   z-index: 1;
+}
+
+/* Achievement hints show on hover and on keyboard focus, not only as a slow browser tooltip. */
+.achievement {
+  position: relative;
+}
+.achievement[data-hint]:hover::after,
+.achievement[data-hint]:focus-visible::after {
+  content: attr(data-hint);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+
+.avatar-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+.avatar-current .hint {
+  flex: 0 0 100%;
+  margin: 0;
+}
+
+.account .notice-success {
+  margin-top: 14px;
 }

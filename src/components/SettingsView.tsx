@@ -85,6 +85,8 @@ function AvatarCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // The picker is only open while someone is choosing; otherwise the card shows the current avatar.
+  const [open, setOpen] = useState(false);
   const waitUntil = nextAvatarChange(changedAt, new Date());
 
   async function save() {
@@ -94,6 +96,7 @@ function AvatarCard({
     try {
       await choose(picked);
       setSaved(true);
+      setOpen(false);
     } catch (err) {
       setError(err instanceof AvatarError ? err.message : "Couldn't save that avatar. Try again.");
     } finally {
@@ -106,49 +109,75 @@ function AvatarCard({
       <h2 className="card-title" id="avatar-heading">
         Avatar
       </h2>
-      <p className="hint">Shown next to your name on your fires and answers.</p>
-      <p className="label" id="avatar-set-label">
-        Avatar set
-      </p>
-      <div className="tabs" role="group" aria-labelledby="avatar-set-label">
-        {PACKS.map((p) => (
-          <button key={p.id} type="button" className="tab" aria-pressed={pack === p.id} onClick={() => setPack(p.id)}>
-            {p.label}
-          </button>
-        ))}
-      </div>
-      <div className="avatar-grid" role="group" aria-label="Choose an avatar">
-        {AVATARS.filter((a) => a.pack === pack).map((a) => (
+      {!open ? (
+        <div className="avatar-current">
+          <Avatar id={current} name={name} size="lg" />
           <button
-            key={a.id}
             type="button"
-            className="avatar-choice"
-            aria-pressed={picked === a.id}
-            aria-label={a.label}
-            title={a.label}
+            className="btn btn-outline"
+            disabled={waitUntil !== null}
             onClick={() => {
-              setPicked(a.id);
+              setPicked(current);
+              setOpen(true);
               setSaved(false);
-              setError(null);
             }}
           >
-            <Avatar id={a.id} name={name} size="lg" />
+            Change avatar
           </button>
-        ))}
-      </div>
-      {waitUntil && picked !== current && (
-        <p className="hint">
-          You can change your avatar again {describeWhen(waitUntil, new Date())}.
-        </p>
+          {waitUntil && (
+            <p className="hint">You can change your avatar again {describeWhen(waitUntil, new Date())}.</p>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="label" id="avatar-set-label">
+            Avatar set
+          </p>
+          <div className="tabs" role="group" aria-labelledby="avatar-set-label">
+            {PACKS.map((p) => (
+              <button key={p.id} type="button" className="tab" aria-pressed={pack === p.id} onClick={() => setPack(p.id)}>
+                {p.label}
+              </button>
+            ))}
+          </div>
+          <div className="avatar-grid" role="group" aria-label="Choose an avatar">
+            {AVATARS.filter((a) => a.pack === pack).map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className="avatar-choice"
+                aria-pressed={picked === a.id}
+                aria-label={a.label}
+                title={a.label}
+                onClick={() => {
+                  setPicked(a.id);
+                  setError(null);
+                }}
+              >
+                <Avatar id={a.id} name={name} size="lg" />
+              </button>
+            ))}
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="form-actions">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy || !picked || picked === current}
+              onClick={save}
+            >
+              {busy ? "Saving…" : "Save avatar"}
+            </button>
+            <button type="button" className="btn-link btn-link-action" onClick={() => setOpen(false)} disabled={busy}>
+              Cancel
+            </button>
+          </div>
+        </>
       )}
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="button" className="btn btn-primary" disabled={busy || !picked || picked === current} onClick={save}>
-        {busy ? "Saving…" : "Save avatar"}
-      </button>
       {saved && (
         <p className="notice notice-success" role="status">
           Avatar saved.
@@ -413,15 +442,15 @@ function NameCard({
       <h2 className="card-title" id="name-heading">
         Display name
       </h2>
-      {displayName && <p className="label">Current name</p>}
-      <p className="account-name">
-        {displayName ? <strong>{displayName}</strong> : <span className="muted">You haven&apos;t chosen a display name yet.</span>}
-      </p>
-      <p className="hint">
-        {displayName
-          ? "Shown on your fires and answers."
-          : "You'll be asked for one when you light your first fire or write your first answer. You can also choose it here."}
-      </p>
+      {displayName && (
+        <>
+          <p className="label">Current name</p>
+          <p className="account-name">
+            <strong>{displayName}</strong>
+          </p>
+          <p className="hint">Shown on your fires and answers.</p>
+        </>
+      )}
 
       {waitUntil ? (
         <div className="name-cooldown">
@@ -464,8 +493,15 @@ function NameCard({
               </p>
             )}
             <p className="hint" id="account-name-hint">
-              Pick a name that isn&apos;t your real name. You can change it once every {NAME_CHANGE_DAYS} days.
-                          </p>
+              {displayName ? (
+                <>Pick a name that isn&apos;t your real name. You can change it once every {NAME_CHANGE_DAYS}&nbsp;days.</>
+              ) : (
+                <>
+                  Pick a name that isn&apos;t your real name. If you change your mind straight away you can fix it once,
+                  then it can change once every {NAME_CHANGE_DAYS}&nbsp;days.
+                </>
+              )}
+            </p>
           </div>
           <button type="submit" className="btn btn-primary" disabled={busy || value.trim() === ""}>
             {busy ? "Saving…" : displayName ? "Change display name" : "Save display name"}

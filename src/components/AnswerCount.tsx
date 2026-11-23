@@ -37,7 +37,7 @@ export default function AnswerCount({ requestId, own = false }: { requestId: str
 
 /** The words for a known answer count. On your own fire "be the first" would be an invitation you cannot accept. */
 export function AnswerCountLabel({ count, own = false }: { count: number; own?: boolean }) {
-  if (count === 0) return <span>{own ? "No answers yet." : "No answers yet. Be the first."}</span>;
+  if (count === 0) return <span>{own ? "No answers yet" : "No answers yet. Be the first."}</span>;
   return (
     <span>
       <strong>{count}</strong> {count === 1 ? "answer" : "answers"}
