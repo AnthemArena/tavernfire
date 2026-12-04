@@ -10,6 +10,16 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
   const line = info?.line ?? "Three sparks in. Something for your table out.";
   const footer = info?.footer ?? "";
 
+  // Largest text size at which the three sparks still fit on one row (a rough width estimate);
+  // very long ones fall back to two rows at the smallest size.
+  const ROW = 1056;
+  let size = 76;
+  while (size > 48) {
+    const width = sparks.reduce((sum, w) => sum + w.length * size * 0.56 + 64 + 6, 0) + 20 * (sparks.length - 1);
+    if (width <= ROW) break;
+    size -= 4;
+  }
+
   return new ImageResponse(
     (
       <div
@@ -33,7 +43,7 @@ export async function GET(_request: Request, ctx: { params: Promise<{ id: string
                 key={i}
                 style={{
                   display: "flex",
-                  fontSize: 76,
+                  fontSize: size,
                   fontWeight: 700,
                   padding: "10px 32px",
                   border: "3px solid #d4af37",
