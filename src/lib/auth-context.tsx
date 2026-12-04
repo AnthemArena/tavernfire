@@ -25,6 +25,7 @@ import { getDb, getFirebaseAuth } from "@/lib/firebase";
 import { nextNameChange } from "@/lib/names";
 import { EMPTY_PROFILE, claimName, loadProfile, saveAvatar, saveCustomAvatar, saveBio, saveLinks, type Profile } from "@/lib/display-name";
 import type { AvatarId } from "@/lib/avatars";
+import type { Links } from "@/lib/links";
 
 /**
  * Create the public profile document the first time someone signs in. It holds
@@ -53,18 +54,20 @@ type AuthContextValue = {
   /** When the name can next be changed, or null if it can be changed now. Call after sign-in, not while prerendering. */
   nameChangeOn: () => Date | null;
   /** The preset avatar the person chose, or null. */
-  avatar: AvatarId | null;
+  avatar: string | null;
   /** When the avatar was last changed (it can be changed once an hour), or null. */
   avatarChangedAt: Date | null;
   /** Save a preset avatar. Throws an AvatarError with a message to show. */
   chooseAvatar: (avatar: AvatarId) => Promise<void>;
-  
+  /** Save an uploaded avatar's address. Throws an AvatarError with a message to show. */
   chooseCustomAvatar: (url: string) => Promise<void>;
   /** The person's "about me" text (empty if none). */
   bio: string;
   /** The person's experience points. */
-  chooseLinks: (links: { kofi?: string; twitter?: string; bluesky?: string; website?: string }) => Promise<void>;
-links: { kofi?: string; twitter?: string; bluesky?: string; website?: string };
+    /** Save the optional profile links. Throws a LinkError with a message to show. */
+  chooseLinks: (links: Links) => Promise<void>;
+  /** The person's optional profile links. */
+  links: Links;
   xp: number;
   /** Save the "about me" text. Throws a BioError with a message to show. */
   chooseBio: (bio: string) => Promise<void>;
@@ -175,7 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const chooseLinks = useCallback(
-    async (links: { kofi?: string; twitter?: string; bluesky?: string; website?: string }) => {
+    async (links: Links) => {
       if (!user) throw new Error("Not signed in");
       setProfile(await saveLinks(user.uid, links, profile));
     },
@@ -216,7 +219,7 @@ links: profile.links,
       sendPasswordReset,
       signOut,
     }),
-    [user, emailVerified, resendVerification, refreshVerification, profile.displayName, profile.nameChangedAt, profile.avatar, profile.avatarChangedAt, profile.bio, profile.xp, chooseName, chooseAvatar, chooseCustomAvatar, chooseBio, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, signOut],
+    [user, emailVerified, resendVerification, refreshVerification, profile.displayName, profile.nameChangedAt, profile.avatar, profile.avatarChangedAt, profile.bio, profile.xp, profile.links, chooseLinks, chooseName, chooseAvatar, chooseCustomAvatar, chooseBio, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

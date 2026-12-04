@@ -1,0 +1,23 @@
+rules_version = '2';
+
+// Cloud Storage rules. The only thing members upload is their own avatar picture.
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Anyone can see an avatar. Only the owner can add one, in their own folder:
+    // a PNG, JPG or WebP under 2 MB (AVATAR_UPLOAD_MAX_BYTES in src/lib/avatars.ts).
+    // No overwrites and no deletes from the app: each upload is a new file.
+    match /avatars/{uid}/{file} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp)');
+      allow update, delete: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1371,6 +1371,16 @@ describe("avatars", () => {
     await assertFails(updateDoc(doc(db, "users", "alice"), { avatar: "https://example.com/me.png", avatarChangedAt: serverTimestamp() }));
   });
 
+  test("an uploaded avatar must come from our own bucket's avatars folder", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    const ours = "https://firebasestorage.googleapis.com/v0/b/tavernfire-3fcb5.firebasestorage.app/o/avatars%2Falice%2F1.png?alt=media&token=t";
+    await assertSucceeds(updateDoc(doc(db, "users", "alice"), { avatar: ours, avatarChangedAt: serverTimestamp() }));
+    await seedAvatar("bob", "demon-1", new Date("2026-01-01T00:00:00Z"));
+    const bob = env.authenticatedContext("bob").firestore();
+    const other = "https://firebasestorage.googleapis.com/v0/b/someone-else.appspot.com/o/avatars%2Fx.png?alt=media";
+    await assertFails(updateDoc(doc(bob, "users", "bob"), { avatar: other, avatarChangedAt: serverTimestamp() }));
+  });
+
   test("nobody sets another person's avatar", async () => {
     const db = env.authenticatedContext("bob").firestore();
     await assertFails(updateDoc(doc(db, "users", "alice"), { avatar: "undead-7", avatarChangedAt: serverTimestamp() }));
@@ -1541,5 +1551,26 @@ describe("notifications", () => {
       setDoc(doc(db, "notifications", "fake"), { recipientId: "alice", type: "levelup", level: 5, read: false, createdAt: new Date() }),
     );
     await assertFails(deleteDoc(doc(db, "notifications", "n1")));
+  });
+});
+
+describe("profile links", () => {
+  test("someone can save https links and clear them", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertSucceeds(updateDoc(doc(db, "users", "alice"), { links: { kofi: "https://ko-fi.com/alice", website: "https://example.com" } }));
+    await assertSucceeds(updateDoc(doc(db, "users", "alice"), { links: {} }));
+  });
+
+  test("links must be https, short and one of the known places", async () => {
+    const db = env.authenticatedContext("alice").firestore();
+    await assertFails(updateDoc(doc(db, "users", "alice"), { links: { website: "http://example.com" } }));
+    await assertFails(updateDoc(doc(db, "users", "alice"), { links: { website: "javascript:alert(1)" } }));
+    await assertFails(updateDoc(doc(db, "users", "alice"), { links: { instagram: "https://instagram.com/a" } }));
+    await assertFails(updateDoc(doc(db, "users", "alice"), { links: { website: `https://example.com/${"a".repeat(200)}` } }));
+  });
+
+  test("nobody sets another person's links", async () => {
+    const db = env.authenticatedContext("bob").firestore();
+    await assertFails(updateDoc(doc(db, "users", "alice"), { links: { website: "https://example.com" } }));
   });
 });

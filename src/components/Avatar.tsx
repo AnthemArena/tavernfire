@@ -1,4 +1,4 @@
-import { isAvatarId, avatarLabel, avatarSrc } from "@/lib/avatars";
+import { isAvatarId, isCustomAvatar, avatarLabel, avatarSrc } from "@/lib/avatars";
 
 const PIXELS = { sm: 24, md: 36, lg: 96 } as const;
 
@@ -21,15 +21,16 @@ export default function Avatar({
   eager?: boolean;
 }) {
   const px = PIXELS[size];
-  if (isAvatarId(id)) {
+  if (isAvatarId(id) || isCustomAvatar(id)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- small fixed files, already sized
       <img
         className={`avatar avatar-img avatar-${size}`}
+        referrerPolicy="no-referrer"
         src={avatarSrc(id)}
         width={px}
         height={px}
-        alt={`${name}: ${avatarLabel(id)}`}
+        alt={isAvatarId(id) ? `${name}: ${avatarLabel(id)}` : name}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
       />

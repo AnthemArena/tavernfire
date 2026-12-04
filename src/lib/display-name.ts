@@ -2,7 +2,8 @@ import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "fire
 import { getDb } from "@/lib/firebase";
 import { NameError, nameKey, nextNameChange, validateName } from "@/lib/names";
 import { BioError, validateBio } from "@/lib/bio";
-import { describeWhen, isAvatarId, nextAvatarChange, type AvatarId } from "@/lib/avatars";
+import { describeWhen, isCustomAvatar, nextAvatarChange, type AvatarId } from "@/lib/avatars";
+import { LinkError, cleanLinks, readLinks, type Links } from "@/lib/links";
 
 export type Profile = {
   displayName: string | null;
@@ -13,7 +14,7 @@ export type Profile = {
   avatarChangedAt: Date | null;
   /** The member's "about me" text; empty when they have not written one. */
   bio: string;
-  links: { kofi?: string; twitter?: string; bluesky?: string; website?: string };
+  links: Links;
 
   /** Experience points, kept by a Cloud Function (never written by the app). */
   xp: number;
@@ -32,7 +33,7 @@ export async function loadProfile(uid: string): Promise<Profile> {
     avatar: typeof d.avatar === "string" ? d.avatar : null,
     avatarChangedAt: d.avatarChangedAt?.toDate?.() ?? null,
     bio: typeof d.bio === "string" ? d.bio : "",
-    links: typeof d.links === "object" && d.links !== null ? d.links : {},
+    links: readLinks(d.links),
     xp: typeof d.xp === "number" && d.xp > 0 ? d.xp : 0,
   };
 }
@@ -111,6 +112,7 @@ export async function saveAvatar(uid: string, avatar: AvatarId, current: Profile
 /** Save a custom avatar URL. Same cooldown and fields as a pack avatar. */
 export async function saveCustomAvatar(uid: string, url: string, current: Profile): Promise<Profile> {
   if (current.avatar === url) return current;
+  if (!isCustomAvatar(url)) throw new AvatarError("Couldn't save that avatar. Try again.");
   const wait = nextAvatarChange(current.avatarChangedAt, new Date());
   if (wait) {
     throw new AvatarError(
@@ -140,13 +142,14 @@ export async function saveBio(uid: string, raw: string, current: Profile): Promi
 /** Save optional social links. Empty object clears them. */
 export async function saveLinks(
   uid: string,
-  links: { kofi?: string; twitter?: string; bluesky?: string; website?: string },
+  raw: Links,
   current: Profile,
 ): Promise<Profile> {
+  const links = cleanLinks(raw); // throws a LinkError with a message to show
   try {
     await updateDoc(doc(getDb(), "users", uid), { links });
   } catch {
-    throw new Error("Couldn't save those links. Try again.");
+    throw new LinkError("Couldn't save those links. Try again.");
   }
   return { ...current, links };
 }

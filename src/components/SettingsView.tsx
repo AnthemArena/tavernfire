@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import Avatar from "@/components/Avatar";
 import ThemeToggle from "@/components/ThemeToggle";
-import { AVATARS, PACKS, describeWhen, nextAvatarChange, type AvatarId, type PackId } from "@/lib/avatars";
+import { AVATARS, PACKS, describeWhen, isAvatarId, nextAvatarChange, type AvatarId, type PackId } from "@/lib/avatars";
+import { uploadAvatar } from "@/lib/avatar-upload";
 import { AvatarError } from "@/lib/display-name";
 import { BIO_MAX, BioError } from "@/lib/bio";
 import { NAME_CHANGE_DAYS, NAME_MAX, NameError } from "@/lib/names";
@@ -42,6 +43,8 @@ export default function SettingsView() {
         current={avatar}
         changedAt={avatarChangedAt}
         choose={chooseAvatar}
+        chooseCustom={chooseCustomAvatar}
+        uid={user.uid}
       />
       <BioCard key={bio} bio={bio} save={chooseBio} />
       <LinksCard
@@ -74,14 +77,20 @@ function AvatarCard({
   current,
   changedAt,
   choose,
+  chooseCustom,
+  uid,
 }: {
   name: string;
-  current: AvatarId | null;
+  current: string | null;
   changedAt: Date | null;
   choose: (avatar: AvatarId) => Promise<void>;
+  chooseCustom: (url: string) => Promise<void>;
+  uid: string;
 }) {
-  const [picked, setPicked] = useState<AvatarId | null>(current);
-  const [pack, setPack] = useState<PackId>(current ? (current.split("-")[0] as PackId) : PACKS[0].id);
+  const [picked, setPicked] = useState<string | null>(current);
+  const [pack, setPack] = useState<PackId>(
+    current && isAvatarId(current) ? (current.split("-")[0] as PackId) : PACKS[0].id,
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -94,7 +103,23 @@ function AvatarCard({
     setBusy(true);
     setError(null);
     try {
+      if (!isAvatarId(picked)) return;
       await choose(picked);
+      setSaved(true);
+      setOpen(false);
+    } catch (err) {
+      setError(err instanceof AvatarError ? err.message : "Couldn't save that avatar. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function upload(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await chooseCustom(await uploadAvatar(uid, file));
       setSaved(true);
       setOpen(false);
     } catch (err) {
@@ -158,6 +183,22 @@ function AvatarCard({
               </button>
             ))}
           </div>
+          <div className="field">
+            <label className="label" htmlFor="avatar-upload">
+              Or upload your own
+            </label>
+            <input
+              id="avatar-upload"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={busy}
+              onChange={(e) => {
+                void upload(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <p className="hint">PNG, JPG or WebP, under 2 MB. It shows as a circle. Pictures that break the rules get removed.</p>
+          </div>
           {error && (
             <p className="error" role="alert">
               {error}
@@ -167,7 +208,7 @@ function AvatarCard({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={busy || !picked || picked === current}
+              disabled={busy || !picked || picked === current || !isAvatarId(picked)}
               onClick={save}
             >
               {busy ? "Saving…" : "Save avatar"}

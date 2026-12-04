@@ -93,7 +93,7 @@ export default function AnswersFeed() {
     }
   }
 
-  async function copyWithCredit(entry: EntryItem, fire: RequestItem) {
+  async function copyWithCredit(entry: EntryItem) {
     const origin = window.location.origin;
     const url = `${origin}/fires/${entry.requestId}#entry-${entry.id}`;
     const author = entry.author?.name ?? "someone";
@@ -273,7 +273,7 @@ export default function AnswersFeed() {
                     <button
     type="button"
     className="btn-link btn-link-action"
-    onClick={() => void copyWithCredit(e, fire)}
+    onClick={() => void copyWithCredit(e)}
   >
     {copiedId === e.id ? "Copied" : "Copy with credit"}
   </button>

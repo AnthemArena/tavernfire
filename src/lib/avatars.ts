@@ -1,5 +1,3 @@
-import { getStorage, ref, uploadBytes, getDownloadURL } from "firebase/storage";
-
 // Preset avatars: portraits from art packs, files in public/avatars/<pack>-<n>.webp.
 // A member's choice is a short id such as "demon-12", stored on their profile
 // (`users/{uid}.avatar`) and copied onto their fires and answers (`requesterAvatar`,
@@ -39,10 +37,20 @@ export function isAvatarId(value: unknown): value is AvatarId {
   return typeof value === "string" && BY_ID.has(value);
 }
 
-/** A custom uploaded avatar (Firebase Storage download URL). */
+/**
+ * Our own storage bucket and the folder uploads go in. A custom avatar is a download URL from
+ * here and nowhere else. Keep in step with validAvatar in firestore.rules (a test checks this).
+ */
+export const CUSTOM_AVATAR_PREFIX =
+  "https://firebasestorage.googleapis.com/v0/b/tavernfire-3fcb5.firebasestorage.app/o/avatars%2F";
+
+/** A custom uploaded avatar: a download URL from our own bucket's avatars folder. */
 export function isCustomAvatar(value: unknown): value is string {
-  return typeof value === "string" && value.startsWith("https://firebasestorage.googleapis.com/");
+  return typeof value === "string" && value.length <= 400 && value.startsWith(CUSTOM_AVATAR_PREFIX);
 }
+
+/** Largest upload accepted (also enforced by storage.rules). */
+export const AVATAR_UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
 
 export function avatarLabel(id: AvatarId): string {
   return BY_ID.get(id)?.label ?? id;
@@ -68,17 +76,4 @@ export function describeWhen(when: Date, now: Date): string {
   return sameDay
     ? `at ${when.toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit", hour12: true })}`
     : `on ${when.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
-}
-
-/** Upload a custom avatar and return its download URL. */
-export async function uploadAvatar(uid: string, file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("Please choose an image.");
-  if (file.size > 2 * 1024 * 1024) throw new Error("Image must be under 2 MB.");
-
-  const storage = getStorage();
-  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, "");
-  const path = `avatars/${uid}/${Date.now()}-${safeName}`;
-  const storageRef = ref(storage, path);
-  await uploadBytes(storageRef, file);
-  return getDownloadURL(storageRef);
 }
