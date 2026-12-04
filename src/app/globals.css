@@ -2928,3 +2928,54 @@ a.spark-link:focus-visible {
 .request-page .meta .share-icons {
   margin-left: 4px;
 }
+
+/* "How a fire works" fold: a chevron so it reads as something that opens. */
+.how-note-fold summary {
+  list-style: none;
+  justify-content: space-between;
+}
+.how-note-fold summary::-webkit-details-marker {
+  display: none;
+}
+.how-note-fold summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+.how-note-fold[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+/* Phones: tighter chips so the five types sit in two even rows, and a shorter profile card. */
+@media (max-width: 640px) {
+  .board-head {
+    gap: 0 16px;
+    margin-bottom: 16px;
+  }
+  .sort-tabs {
+    gap: 0 16px;
+  }
+  .board-filter {
+    gap: 6px;
+  }
+  .board-filter .tab {
+    padding: 0 12px;
+  }
+  .profile-layout {
+    padding-top: 24px;
+    gap: 24px;
+  }
+  .profile-card {
+    max-width: none;
+    padding: 20px;
+    gap: 14px;
+  }
+  .profile-name {
+    font-size: 26px;
+  }
+}
