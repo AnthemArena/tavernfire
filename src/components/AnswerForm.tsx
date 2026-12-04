@@ -1,5 +1,7 @@
 "use client";
 
+import FirstAvatarField from "@/components/FirstAvatarField";
+import type { AvatarId } from "@/lib/avatars";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { collection, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
@@ -53,7 +55,9 @@ export default function AnswerForm({
   /** Shown only when there is something else on the page to go back to. */
   onCancel?: () => void;
 }) {
-  const { user, displayName, avatar, chooseName } = useAuth();
+  const { user, displayName, avatar, chooseName, chooseAvatar } = useAuth();
+  // An optional first avatar, offered only with someone's very first name.
+  const [firstAvatar, setFirstAvatar] = useState<AvatarId | null>(null);
   const copy = getCategory(editing?.kind ?? request?.kind ?? "npc").answer;
   const idPart = editing?.id ?? "new";
 
@@ -111,9 +115,18 @@ export default function AnswerForm({
     setBusy(true);
 
     let postAs = displayName;
+    let postAvatar = avatar;
     if (needsAuthorName) {
       try {
         postAs = await chooseName(authorName);
+        if (!avatar && firstAvatar) {
+          try {
+            await chooseAvatar(firstAvatar);
+            postAvatar = firstAvatar;
+          } catch {
+            // Not worth stopping the post: it can be set in Settings.
+          }
+        }
       } catch (err) {
         setAuthorNameError(
           err instanceof NameError ? err.message : "Couldn't save that name. Try again.",
@@ -176,7 +189,7 @@ export default function AnswerForm({
         moderation: "ok",
         authorId: user.uid,
         authorName: postAs,
-        ...(avatar ? { authorAvatar: avatar } : {}),
+        ...(postAvatar ? { authorAvatar: postAvatar } : {}),
         upvoteCount: 0,
         createdAt: serverTimestamp(),
       };
@@ -315,6 +328,7 @@ export default function AnswerForm({
               Shown on your answer. Pick something that isn&apos;t your real name;
               you can change it once every {NAME_CHANGE_DAYS} days.
             </p>
+            {!avatar && <FirstAvatarField value={firstAvatar} onChange={setFirstAvatar} name={authorName.trim()} />}
           </div>
         ) : null)}
 

@@ -1,5 +1,7 @@
 "use client";
 
+import FirstAvatarField from "@/components/FirstAvatarField";
+import type { AvatarId } from "@/lib/avatars";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -34,7 +36,10 @@ export default function PostRequestForm() {
 
 function LightAFireForm() {
   const router = useRouter();
-  const { user, displayName, avatar, chooseName, nameChangeOn, loading } = useAuth();
+  const { user, displayName, avatar, chooseName, chooseAvatar, nameChangeOn, loading } = useAuth();
+  // An optional first avatar, offered only with someone's very first name.
+  const [firstAvatar, setFirstAvatar] = useState<AvatarId | null>(null);
+  const offerAvatar = !displayName && !avatar;
   // True while a named person has opened the field to change their name.
   const [changingName, setChangingName] = useState(false);
   const showNameField = !displayName || changingName;
@@ -113,10 +118,19 @@ function LightAFireForm() {
 
     try {
       let requesterName = displayName;
+      let postAvatar = avatar;
       if (showNameField) {
         try {
           requesterName = await chooseName(nameInput);
           setChangingName(false);
+          if (offerAvatar && firstAvatar) {
+            try {
+              await chooseAvatar(firstAvatar);
+              postAvatar = firstAvatar;
+            } catch {
+              // Not worth stopping the post: it can be set in Settings.
+            }
+          }
         } catch (err) {
           clearTimeout(slowTimer);
           setSlow(false);
@@ -135,7 +149,7 @@ function LightAFireForm() {
         note: note.trim(),
         requesterId: user.uid,
         requesterName,
-        ...(avatar ? { requesterAvatar: avatar } : {}),
+        ...(postAvatar ? { requesterAvatar: postAvatar } : {}),
         status: "open",
         moderation: "ok",
         answerCount: 0,
@@ -396,6 +410,7 @@ function LightAFireForm() {
                 Pick something that isn&apos;t your real name; you can change it once
                 every {NAME_CHANGE_DAYS} days.
               </p>
+              {offerAvatar && <FirstAvatarField value={firstAvatar} onChange={setFirstAvatar} name={nameInput.trim()} />}
               {displayName && (
                 <p className="hint">
                   Choosing a new name starts a new {NAME_CHANGE_DAYS}-day wait

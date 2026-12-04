@@ -5,8 +5,9 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import Avatar from "@/components/Avatar";
+import AvatarPicker from "@/components/AvatarPicker";
 import ThemeToggle from "@/components/ThemeToggle";
-import { AVATARS, PACKS, describeWhen, nextAvatarChange, type AvatarId, type PackId } from "@/lib/avatars";
+import { describeWhen, nextAvatarChange, type AvatarId } from "@/lib/avatars";
 import { AvatarError } from "@/lib/display-name";
 import { BIO_MAX, BioError } from "@/lib/bio";
 import { NAME_CHANGE_DAYS, NAME_MAX, NameError } from "@/lib/names";
@@ -81,9 +82,6 @@ function AvatarCard({
   choose: (avatar: AvatarId) => Promise<void>;
 }) {
   const [picked, setPicked] = useState<AvatarId | null>(current);
-  const [pack, setPack] = useState<PackId>(
-    current ? (current.split("-")[0] as PackId) : PACKS[0].id,
-  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -132,34 +130,14 @@ function AvatarCard({
         </div>
       ) : (
         <>
-          <p className="label" id="avatar-set-label">
-            Avatar set
-          </p>
-          <div className="tabs" role="group" aria-labelledby="avatar-set-label">
-            {PACKS.map((p) => (
-              <button key={p.id} type="button" className="tab" aria-pressed={pack === p.id} onClick={() => setPack(p.id)}>
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div className="avatar-grid" role="group" aria-label="Choose an avatar">
-            {AVATARS.filter((a) => a.pack === pack).map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                className="avatar-choice"
-                aria-pressed={picked === a.id}
-                aria-label={a.label}
-                title={a.label}
-                onClick={() => {
-                  setPicked(a.id);
-                  setError(null);
-                }}
-              >
-                <Avatar id={a.id} name={name} size="lg" />
-              </button>
-            ))}
-          </div>
+          <AvatarPicker
+            value={picked}
+            onChange={(id) => {
+              setPicked(id);
+              setError(null);
+            }}
+            name={name}
+          />
           {error && (
             <p className="error" role="alert">
               {error}
