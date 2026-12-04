@@ -1,5 +1,6 @@
 "use client";
 
+import ShareAnswer from "@/components/ShareAnswer";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -42,7 +43,6 @@ export default function AnswersFeed() {
   // The fires the answers belong to, looked up once each. A fire that can't be read (hidden) is null.
   const [fires, setFires] = useState<Record<string, RequestItem | null>>({});
   const [failed, setFailed] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
   const now = useNow();
   const { user, emailVerified } = useAuth();
   const pathname = usePathname();
@@ -90,21 +90,6 @@ export default function AnswersFeed() {
         return rest;
       });
       setVoteError("Couldn't save your upvote. Check your connection and try again.");
-    }
-  }
-
-  async function copyWithCredit(entry: EntryItem) {
-    const origin = window.location.origin;
-    const url = `${origin}/fires/${entry.requestId}#entry-${entry.id}`;
-    const author = entry.author?.name ?? "someone";
-    const text = `${entry.name}\n${entry.concept}\n\nby ${author} on Tavernfire\n${url}`;
-  
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedId(entry.id);
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      // fail silently
     }
   }
 
@@ -270,13 +255,13 @@ export default function AnswersFeed() {
                     <Link className="answer-feed-link" href={`/fires/${e.requestId}#entry-${e.id}`}>
                       See this fire
                     </Link>
-                    <button
-    type="button"
-    className="btn-link btn-link-action"
-    onClick={() => void copyWithCredit(e)}
-  >
-    {copiedId === e.id ? "Copied" : "Copy with credit"}
-  </button>
+                    <ShareAnswer
+                      entryId={e.id}
+                      requestId={e.requestId}
+                      name={e.name}
+                      concept={e.concept}
+                      authorName={e.author?.name ?? null}
+                    />
                   </div>
                   <p className="hint">
                     Lit by {fire.requesterName}

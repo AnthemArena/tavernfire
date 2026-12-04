@@ -2872,3 +2872,21 @@ a.spark-link:focus-visible {
   list-style: none;
   font-weight: 600;
 }
+
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 4px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+.share-btn:hover {
+  text-decoration: underline;
+}
