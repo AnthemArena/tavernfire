@@ -2867,7 +2867,7 @@ a.spark-link:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 0 0 0 -8px;
+  margin: 2px 0 8px -8px;
   padding: 0;
   list-style: none;
 }
