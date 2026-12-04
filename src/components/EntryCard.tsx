@@ -132,6 +132,8 @@ export default function EntryCard({
   const [reporting, setReporting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [copied, setCopied] = useState(false);
+
 
   // "Saved" is only a short confirmation; "Edited" stays.
   useEffect(() => {
@@ -152,6 +154,21 @@ export default function EntryCard({
   }, [editing]);
 
   const timeLeft = editUntil ? describeEditTimeLeft(editUntil, now) : null;
+
+  async function copyWithCredit() {
+    const origin = window.location.origin;
+    const url = `${origin}/fires/${entry.requestId}#entry-${entry.id}`;
+    const author = entry.author?.name ?? "someone";
+    const text = `${entry.name}\n${entry.concept}\n\nby ${author} on Tavernfire\n${url}`;
+  
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // clipboard can fail in some browsers / contexts; fail silently for now
+    }
+  }
 
   if (isMine && editing) {
     return (
@@ -227,6 +244,14 @@ export default function EntryCard({
             </span>
           )}
         </span>
+
+        <button
+  type="button"
+  className="btn-link btn-link-action"
+  onClick={() => void copyWithCredit()}
+>
+  {copied ? "Copied" : "Copy with credit"}
+</button>
 
         {isMine &&
           (timeLeft ? (

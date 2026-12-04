@@ -125,6 +125,10 @@ export default function RequestBoard() {
   const visible =
     items === null ? [] : items.filter((r) => activeFilter === "all" || r.kind === activeFilter);
 
+    const hasUnanswered = visible.some((r) => r.answerCount === 0);
+  const showUnansweredPrompt =
+    (sort === "trending" || sort === "top") && hasUnanswered && visible.length > 0;
+
   return (
     <>
     <section aria-labelledby="open-requests">
@@ -176,16 +180,42 @@ export default function RequestBoard() {
             ))}
           </ul>
         </>
-      ) : visible.length === 0 ? (
-        <div className="empty">
-          <p>{items.length === 0 ? EMPTY[sort] : "No fires of that type."}</p>
-          {items.length === 0 && sort === "new" && (
-            <Link className="btn btn-primary" href="/fires/new">
-              Light a fire
-            </Link>
-          )}
-        </div>
-      ) : (
+     ) : visible.length === 0 ? (
+      <div className="empty">
+        <p>{items.length === 0 ? EMPTY[sort] : "No fires of that type."}</p>
+        {items.length === 0 && (
+          <div className="empty-actions">
+            {sort === "new" || sort === "trending" ? (
+              <Link className="btn btn-primary" href="/fires/new">
+                Light a fire
+              </Link>
+            ) : (
+              <Link className="btn btn-outline" href="/library">
+                Browse the Library
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
+    ) : (
+      <>
+        {showUnansweredPrompt && (
+          <p className="board-prompt">
+            Some fires still need answers.{" "}
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                chosen.current = true;
+                setFailed(false);
+                setMax(PAGE_SIZE);
+                setSort("unanswered");
+              }}
+            >
+              See unanswered
+            </button>
+          </p>
+        )}
         <ul className="request-list">
           {visible.map((r) => (
             <li key={r.id}>
@@ -193,7 +223,8 @@ export default function RequestBoard() {
             </li>
           ))}
         </ul>
-      )}
+      </>
+    )}
       {!failed && items !== null && loaded?.full && (
         <div className="show-more">
           <button

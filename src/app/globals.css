@@ -2699,7 +2699,6 @@ a:hover {
   font-variant-numeric: tabular-nums;
 }
 .answer-feed-link {
-  align-self: flex-start;
   font-weight: 600;
 }
 
