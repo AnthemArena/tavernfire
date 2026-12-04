@@ -5,6 +5,7 @@ import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { RankBadge, RankProgress } from "@/components/RankBadge";
 import { isAvatarId, type AvatarId } from "@/lib/avatars";
+import { BRAND_PATHS } from "@/lib/brand-icons";
 import { LINK_KEYS, LINK_LABELS, readLinks, type Links } from "@/lib/links";
 import { achievementById } from "@/lib/achievements";
 import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
@@ -176,8 +177,25 @@ export default function ProfileView({ uid }: { uid: string }) {
             {LINK_KEYS.filter((k) => profile.links[k]).map((k) => (
               <li key={k}>
                 {/* Member-written address: no referrer, and search engines are told not to count it. */}
-                <a href={profile.links[k]} target="_blank" rel="noopener noreferrer nofollow ugc">
-                  {LINK_LABELS[k]}
+                <a
+                  className="share-icon"
+                  href={profile.links[k]}
+                  target="_blank"
+                  rel="noopener noreferrer nofollow ugc"
+                  title={LINK_LABELS[k]}
+                  aria-label={`${LINK_LABELS[k]} (opens in a new tab)`}
+                >
+                  {k === "website" ? (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M3 12h18" />
+                      <path d="M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+                    </svg>
+                  ) : (
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d={BRAND_PATHS[k === "twitter" ? "x" : k]} />
+                    </svg>
+                  )}
                 </a>
               </li>
             ))}

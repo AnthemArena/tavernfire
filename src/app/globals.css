@@ -2866,11 +2866,14 @@ a.spark-link:focus-visible {
 .profile-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin: 0;
+  gap: 4px;
+  margin: 0 0 0 -8px;
   padding: 0;
   list-style: none;
-  font-weight: 600;
+}
+.profile-links .share-icon {
+  width: 40px;
+  height: 40px;
 }
 
 .share-icons {
