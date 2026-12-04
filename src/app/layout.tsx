@@ -1,3 +1,4 @@
+import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/previews";
 import type { Metadata } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import { AuthProvider } from "@/lib/auth-context";
@@ -20,9 +21,11 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Tavernfire",
-  description:
-    "Light a fire with three sparks and get something for your table. A library of NPCs, locations, items and creatures written by people.",
+  description: DEFAULT_DESCRIPTION,
+  openGraph: { siteName: SITE_NAME, type: "website", title: "Tavernfire", description: DEFAULT_DESCRIPTION },
+  twitter: { card: "summary", title: "Tavernfire", description: DEFAULT_DESCRIPTION },
 };
 
 // Runs before the page paints so the saved theme never flashes the wrong colours.
