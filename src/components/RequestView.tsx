@@ -1,5 +1,7 @@
 "use client";
 
+import ShareButton from "@/components/ShareButton";
+import { fireUrl, kindPhrase, shareFireText } from "@/lib/share";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
@@ -220,6 +222,14 @@ export default function RequestView({ id }: { id: string }) {
             <span className="stoke-count">{stokes}</span>
           </button>
         )}
+        <ShareButton
+          title={`Fire: ${r.sparks.join(", ")}`}
+          text={shareFireText(
+            r.sparks,
+            kindPhrase(r.kind),
+            fireUrl(typeof window === "undefined" ? "https://tavernfire.com" : window.location.origin, r.id),
+          )}
+        />
       </div>
       {!isOwnFire && r.answerCount === 0 && (
         <p className="write-answer">
