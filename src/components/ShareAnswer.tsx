@@ -18,7 +18,7 @@ export default function ShareAnswer({ entryId, requestId, name, concept, authorN
   return (
     <ShareIcons
       what="this answer"
-      post={answerPost(name, authorName)}
+      post={answerPost(name, concept, authorName)}
       url={url}
       copyText={shareText({ name, concept, authorName }, url)}
     />

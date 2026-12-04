@@ -2,7 +2,7 @@
 
 import ShareIcons from "@/components/ShareIcons";
 import { useOrigin } from "@/lib/use-origin";
-import { fireUrl, firePost, kindPhrase, shareFireText } from "@/lib/share";
+import { fireUrl, firePost } from "@/lib/share";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
@@ -226,9 +226,9 @@ export default function RequestView({ id }: { id: string }) {
         )}
         <ShareIcons
           what="this fire"
-          post={firePost(r.sparks, kindPhrase(r.kind))}
+          post={firePost(r.sparks, r.kind, r.requesterName)}
           url={fireUrl(origin, r.id)}
-          copyText={shareFireText(r.sparks, kindPhrase(r.kind), fireUrl(origin, r.id))}
+          copyText={`${firePost(r.sparks, r.kind, r.requesterName)}\n${fireUrl(origin, r.id)}`}
         />
       </div>
       {!isOwnFire && r.answerCount === 0 && (
