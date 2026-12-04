@@ -62,15 +62,8 @@ service cloud.firestore {
       return a is string && a.matches('(demon|undead)-([1-9]|[1-4][0-9]|50)');
     }
 
-    // An uploaded avatar: a download URL from our own bucket's avatars folder only.
-    // Keep in step with CUSTOM_AVATAR_PREFIX in src/lib/avatars.ts (a test checks this).
-    function validCustomAvatar(a) {
-      return a is string && a.size() <= 400
-        && a.matches('https://firebasestorage\\.googleapis\\.com/v0/b/tavernfire-3fcb5\\.firebasestorage\\.app/o/avatars%2F.*');
-    }
-
     function validAvatar(a) {
-      return validPresetAvatar(a) || validCustomAvatar(a);
+      return validPresetAvatar(a);
     }
 
     // A bio: text, at most 280 characters (BIO_MAX in src/lib/bio.ts), no web addresses.

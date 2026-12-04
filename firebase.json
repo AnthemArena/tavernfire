@@ -28,8 +28,5 @@
         "lib/**/*.map"
       ]
     }
-  ],
-  "storage": {
-    "rules": "storage.rules"
-  }
+  ]
 }

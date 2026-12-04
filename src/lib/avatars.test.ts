@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { AVATAR_CHANGE_HOURS, AVATARS, CUSTOM_AVATAR_PREFIX, describeWhen, isCustomAvatar, PACKS, avatarSrc, isAvatarId, nextAvatarChange } from "./avatars.ts";
+import { AVATAR_CHANGE_HOURS, AVATARS, describeWhen, PACKS, avatarSrc, isAvatarId, nextAvatarChange } from "./avatars.ts";
 
 const rules = readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8");
 
@@ -34,18 +34,6 @@ test("the avatar ids in the code and in the security rules are the same", () => 
   // Every pack named in the rules exists in the code.
   const inRules = m[1].match(/\(([a-z|]+)\)/)?.[1].split("|") ?? [];
   assert.deepEqual(inRules.sort(), PACKS.map((p) => p.id).sort());
-});
-
-test("the custom avatar address in the rules matches CUSTOM_AVATAR_PREFIX", () => {
-  const m = rules.match(/function validCustomAvatar\(a\) \{[\s\S]*?a\.matches\('([^']+)'\)/);
-  assert.ok(m, "validCustomAvatar not found in firestore.rules");
-  // The rules file doubles its backslashes inside the string; undo that to get the pattern.
-  const pattern = new RegExp(`^(?:${m[1].replace(/\\\\/g, "\\")})$`);
-  assert.ok(pattern.test(`${CUSTOM_AVATAR_PREFIX}uid123%2F1.png?alt=media&token=abc`));
-  assert.equal(pattern.test("https://firebasestorage.googleapis.com/v0/b/other-bucket/o/avatars%2Fx.png"), false);
-  assert.equal(pattern.test("https://evil.example/v0/b/tavernfire-3fcb5.firebasestorage.app/o/avatars%2Fx.png"), false);
-  assert.ok(isCustomAvatar(`${CUSTOM_AVATAR_PREFIX}uid123%2F1.png?alt=media`));
-  assert.equal(isCustomAvatar("https://firebasestorage.googleapis.com/v0/b/other/o/avatars%2Fx.png"), false);
 });
 
 test("the avatar wait in the security rules matches AVATAR_CHANGE_HOURS", () => {

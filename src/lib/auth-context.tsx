@@ -23,7 +23,7 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getDb, getFirebaseAuth } from "@/lib/firebase";
 import { nextNameChange } from "@/lib/names";
-import { EMPTY_PROFILE, claimName, loadProfile, saveAvatar, saveCustomAvatar, saveBio, saveLinks, type Profile } from "@/lib/display-name";
+import { EMPTY_PROFILE, claimName, loadProfile, saveAvatar, saveBio, saveLinks, type Profile } from "@/lib/display-name";
 import type { AvatarId } from "@/lib/avatars";
 import type { Links } from "@/lib/links";
 
@@ -54,13 +54,11 @@ type AuthContextValue = {
   /** When the name can next be changed, or null if it can be changed now. Call after sign-in, not while prerendering. */
   nameChangeOn: () => Date | null;
   /** The preset avatar the person chose, or null. */
-  avatar: string | null;
+  avatar: AvatarId | null;
   /** When the avatar was last changed (it can be changed once an hour), or null. */
   avatarChangedAt: Date | null;
   /** Save a preset avatar. Throws an AvatarError with a message to show. */
   chooseAvatar: (avatar: AvatarId) => Promise<void>;
-  /** Save an uploaded avatar's address. Throws an AvatarError with a message to show. */
-  chooseCustomAvatar: (url: string) => Promise<void>;
   /** The person's "about me" text (empty if none). */
   bio: string;
   /** The person's experience points. */
@@ -160,15 +158,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, profile],
   );
 
-  const chooseCustomAvatar = useCallback(
-    async (url: string) => {
-      if (!user) throw new Error("Not signed in");
-      setProfile(await saveCustomAvatar(user.uid, url, profile));
-    },
-    [user, profile],
-  );
-
-
   const chooseBio = useCallback(
     async (bio: string) => {
       if (!user) throw new Error("Not signed in");
@@ -205,7 +194,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       avatar: profile.avatar,
       avatarChangedAt: profile.avatarChangedAt,
       chooseAvatar,
-      chooseCustomAvatar,
 
       bio: profile.bio,
       xp: profile.xp,
@@ -219,7 +207,7 @@ links: profile.links,
       sendPasswordReset,
       signOut,
     }),
-    [user, emailVerified, resendVerification, refreshVerification, profile.displayName, profile.nameChangedAt, profile.avatar, profile.avatarChangedAt, profile.bio, profile.xp, profile.links, chooseLinks, chooseName, chooseAvatar, chooseCustomAvatar, chooseBio, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, signOut],
+    [user, emailVerified, resendVerification, refreshVerification, profile.displayName, profile.nameChangedAt, profile.avatar, profile.avatarChangedAt, profile.bio, profile.xp, profile.links, chooseLinks, chooseName, chooseAvatar, chooseBio, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

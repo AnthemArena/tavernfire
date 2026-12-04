@@ -37,29 +37,13 @@ export function isAvatarId(value: unknown): value is AvatarId {
   return typeof value === "string" && BY_ID.has(value);
 }
 
-/**
- * Our own storage bucket and the folder uploads go in. A custom avatar is a download URL from
- * here and nowhere else. Keep in step with validAvatar in firestore.rules (a test checks this).
- */
-export const CUSTOM_AVATAR_PREFIX =
-  "https://firebasestorage.googleapis.com/v0/b/tavernfire-3fcb5.firebasestorage.app/o/avatars%2F";
-
-/** A custom uploaded avatar: a download URL from our own bucket's avatars folder. */
-export function isCustomAvatar(value: unknown): value is string {
-  return typeof value === "string" && value.length <= 400 && value.startsWith(CUSTOM_AVATAR_PREFIX);
-}
-
-/** Largest upload accepted (also enforced by storage.rules). */
-export const AVATAR_UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
-
 export function avatarLabel(id: AvatarId): string {
   return BY_ID.get(id)?.label ?? id;
 }
 
-/** Where the picture lives. Pack ids are local files; custom avatars are Storage URLs. */
+/** Where the picture lives: a file in public/avatars. */
 export function avatarSrc(id: string): string {
   if (isAvatarId(id)) return `/avatars/${id}.webp`;
-  if (isCustomAvatar(id)) return id;
   return "";
 }
 

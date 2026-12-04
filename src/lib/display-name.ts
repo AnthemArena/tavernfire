@@ -2,7 +2,7 @@ import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from "fire
 import { getDb } from "@/lib/firebase";
 import { NameError, nameKey, nextNameChange, validateName } from "@/lib/names";
 import { BioError, validateBio } from "@/lib/bio";
-import { describeWhen, isCustomAvatar, nextAvatarChange, type AvatarId } from "@/lib/avatars";
+import { describeWhen, isAvatarId, nextAvatarChange, type AvatarId } from "@/lib/avatars";
 import { LinkError, cleanLinks, readLinks, type Links } from "@/lib/links";
 
 export type Profile = {
@@ -10,7 +10,7 @@ export type Profile = {
   nameKey: string | null;
   nameChangedAt: Date | null;
   /** The preset avatar the member chose, or null (the first letter of the name is shown). */
-  avatar: string | null;
+  avatar: AvatarId | null;
   avatarChangedAt: Date | null;
   /** The member's "about me" text; empty when they have not written one. */
   bio: string;
@@ -30,7 +30,7 @@ export async function loadProfile(uid: string): Promise<Profile> {
     displayName: typeof d.displayName === "string" ? d.displayName : null,
     nameKey: typeof d.nameKey === "string" ? d.nameKey : null,
     nameChangedAt: d.nameChangedAt?.toDate?.() ?? null,
-    avatar: typeof d.avatar === "string" ? d.avatar : null,
+    avatar: isAvatarId(d.avatar) ? d.avatar : null,
     avatarChangedAt: d.avatarChangedAt?.toDate?.() ?? null,
     bio: typeof d.bio === "string" ? d.bio : "",
     links: readLinks(d.links),
@@ -107,24 +107,6 @@ export async function saveAvatar(uid: string, avatar: AvatarId, current: Profile
     throw new AvatarError("Couldn't save that avatar. Try again.");
   }
   return { ...current, avatar, avatarChangedAt: new Date() };
-}
-
-/** Save a custom avatar URL. Same cooldown and fields as a pack avatar. */
-export async function saveCustomAvatar(uid: string, url: string, current: Profile): Promise<Profile> {
-  if (current.avatar === url) return current;
-  if (!isCustomAvatar(url)) throw new AvatarError("Couldn't save that avatar. Try again.");
-  const wait = nextAvatarChange(current.avatarChangedAt, new Date());
-  if (wait) {
-    throw new AvatarError(
-      `You can change your avatar again ${describeWhen(wait, new Date())}.`,
-    );
-  }
-  try {
-    await updateDoc(doc(getDb(), "users", uid), { avatar: url, avatarChangedAt: serverTimestamp() });
-  } catch {
-    throw new AvatarError("Couldn't save that avatar. Try again.");
-  }
-  return { ...current, avatar: url, avatarChangedAt: new Date() };
 }
 
 /** Save the "about me" text. Throws a BioError with a message to show. */

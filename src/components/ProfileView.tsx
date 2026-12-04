@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
 import { RankBadge, RankProgress } from "@/components/RankBadge";
-import { isAvatarId, isCustomAvatar } from "@/lib/avatars";
+import { isAvatarId, type AvatarId } from "@/lib/avatars";
 import { LINK_KEYS, LINK_LABELS, readLinks, type Links } from "@/lib/links";
 import { achievementById } from "@/lib/achievements";
 import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
@@ -19,7 +19,7 @@ import AnswerCount from "@/components/AnswerCount";
 
 const LIST_LIMIT = 100;
 
-type Profile = { name: string; since: Date | null; avatar: string | null; bio: string; links: Links; xp: number; achievements: string[] };
+type Profile = { name: string; since: Date | null; avatar: AvatarId | null; bio: string; links: Links; xp: number; achievements: string[] };
 type AnswerRow = { entry: EntryItem; request: RequestItem };
 type Loaded = { profile: Profile; fires: RequestItem[]; answers: AnswerRow[] };
 type State = { status: "loading" } | { status: "missing" } | { status: "error" } | ({ status: "ready" } & Loaded);
@@ -94,7 +94,7 @@ export default function ProfileView({ uid }: { uid: string }) {
             profile: {
               name,
               since: typeof created?.toDate === "function" ? created.toDate() : null,
-              avatar: isAvatarId(data?.avatar) || isCustomAvatar(data?.avatar) ? data.avatar : null,
+              avatar: isAvatarId(data?.avatar) ? data.avatar : null,
               bio: typeof data?.bio === "string" ? data.bio : "",
               links: readLinks(data?.links),
               xp: typeof data?.xp === "number" && data.xp > 0 ? data.xp : 0,
