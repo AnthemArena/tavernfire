@@ -2923,3 +2923,8 @@ a.spark-link:focus-visible {
 .entry-head .share-icons {
   margin-left: auto;
 }
+
+/* On the fire page the icons sit right after the stoke count, not at the far edge of the page. */
+.request-page .meta .share-icons {
+  margin-left: 4px;
+}
