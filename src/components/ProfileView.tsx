@@ -15,6 +15,9 @@ import { useAuth } from "@/lib/auth-context";
 import { useDocumentTitle } from "@/lib/use-document-title";
 import { describeAge, kindLabel, toRequestItem, type RequestItem } from "@/lib/requests";
 import { rankLabel, toEntryItem, type EntryItem } from "@/lib/entries";
+import ShareAnswer from "@/components/ShareAnswer";
+import UpArrow from "@/components/UpArrow";
+import { normaliseSpark } from "@/lib/sparks";
 import PhaseLabel from "@/components/PhaseLabel";
 import AnswerCount from "@/components/AnswerCount";
 
@@ -244,35 +247,61 @@ export default function ProfileView({ uid }: { uid: string }) {
               )}
             </p>
           ) : (
-            <ul className="request-list">
+            <ul className="answer-feed">
               {answers.map(({ entry, request }) => {
                 const r = entry.reveal;
+                const votes = entry.upvoteCount;
                 return (
-                  <li key={entry.id}>
-                    <Link href={`/fires/${request.id}`} className="request-card">
-                      <div className="request-card-top">
-                        <div className="sparks">
-                          {request.sparks.map((s) => (
-                            <span className="spark" key={s}>
-                              {s}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <p className="my-answer-name">{entry.name}</p>
-                      <div className="meta">
+                  <li key={entry.id} className="card answer-feed-card">
+                    <div className="entry-vote">
+                      <span
+                        className="vote-static"
+                        role="img"
+                        aria-label={`${votes} ${votes === 1 ? "upvote" : "upvotes"}`}
+                      >
+                        <UpArrow />
+                        <span>{votes}</span>
+                      </span>
+                    </div>
+                    <div className="answer-feed-body">
+                      <div className="answer-feed-top">
                         <span className="badge">{kindLabel(request.kind)}</span>
-                        <span>
-                          {entry.upvoteCount} {entry.upvoteCount === 1 ? "upvote" : "upvotes"}
-                        </span>
-                        {entry.createdAt && <span>Answered {describeAge(entry.createdAt, now)}</span>}
                         {r?.favourite && <span className="badge badge-favourite">Community favourite</span>}
                         {r?.rank != null && <span className="badge badge-rank">{rankLabel(r.rank, r.tied)}</span>}
-                        <span className="card-open" aria-hidden="true">
-                          →
-                        </span>
+                        <ShareAnswer
+                          entryId={entry.id}
+                          requestId={entry.requestId}
+                          name={entry.name}
+                          concept={entry.concept}
+                          authorName={profile.name}
+                        />
                       </div>
-                    </Link>
+                      <h3 className="answer-feed-name">
+                        <Link href={`/fires/${entry.requestId}#entry-${entry.id}`}>{entry.name}</Link>
+                      </h3>
+                      <div className="answer-feed-sparks-row">
+                        {request.sparks.map((sp) => (
+                          <Link
+                            key={sp}
+                            className="spark spark-link"
+                            href={`/library?s=${encodeURIComponent(normaliseSpark(sp))}`}
+                            title={`See fires with the spark ${sp}`}
+                          >
+                            {sp}
+                          </Link>
+                        ))}
+                      </div>
+                      <p className="answer-feed-concept">{entry.concept}</p>
+                      <div className="answer-feed-foot">
+                        <span className="answer-feed-age">
+                          {entry.createdAt ? `Answered ${describeAge(entry.createdAt, now)}` : ""}
+                        </span>
+                        <Link className="answer-feed-link" href={`/fires/${entry.requestId}#entry-${entry.id}`}>
+                          See this fire
+                        </Link>
+                      </div>
+                      <p className="hint">Lit by {request.requesterName}</p>
+                    </div>
                   </li>
                 );
               })}
