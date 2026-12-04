@@ -1,7 +1,8 @@
 "use client";
 
-import ShareButton from "@/components/ShareButton";
-import { answerUrl, shareText } from "@/lib/share";
+import ShareIcons from "@/components/ShareIcons";
+import { useOrigin } from "@/lib/use-origin";
+import { answerPost, answerUrl, shareText } from "@/lib/share";
 
 type Props = {
   entryId: string;
@@ -11,9 +12,15 @@ type Props = {
   authorName: string | null;
 };
 
-/** Share an answer: its name, its idea, the author's credit and a link. */
+/** Share icons for an answer: a short post with the author's credit, and Copy with the whole idea. */
 export default function ShareAnswer({ entryId, requestId, name, concept, authorName }: Props) {
-  // Built on click would need the browser's address; the page is a client page, so read it when rendering in the browser.
-  const origin = typeof window === "undefined" ? "https://tavernfire.com" : window.location.origin;
-  return <ShareButton title={name} text={shareText({ name, concept, authorName }, answerUrl(origin, requestId, entryId))} />;
+  const url = answerUrl(useOrigin(), requestId, entryId);
+  return (
+    <ShareIcons
+      what="this answer"
+      post={answerPost(name, authorName)}
+      url={url}
+      copyText={shareText({ name, concept, authorName }, url)}
+    />
+  );
 }

@@ -1,7 +1,8 @@
 "use client";
 
-import ShareButton from "@/components/ShareButton";
-import { fireUrl, kindPhrase, shareFireText } from "@/lib/share";
+import ShareIcons from "@/components/ShareIcons";
+import { useOrigin } from "@/lib/use-origin";
+import { fireUrl, firePost, kindPhrase, shareFireText } from "@/lib/share";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Avatar from "@/components/Avatar";
@@ -39,6 +40,7 @@ function Flame() {
 
 export default function RequestView({ id }: { id: string }) {
   const [state, setState] = useState<State>({ status: "loading" });
+  const origin = useOrigin();
   const now = useNow();
   const pathname = usePathname();
   const { user, emailVerified } = useAuth();
@@ -222,13 +224,11 @@ export default function RequestView({ id }: { id: string }) {
             <span className="stoke-count">{stokes}</span>
           </button>
         )}
-        <ShareButton
-          title={`Fire: ${r.sparks.join(", ")}`}
-          text={shareFireText(
-            r.sparks,
-            kindPhrase(r.kind),
-            fireUrl(typeof window === "undefined" ? "https://tavernfire.com" : window.location.origin, r.id),
-          )}
+        <ShareIcons
+          what="this fire"
+          post={firePost(r.sparks, kindPhrase(r.kind))}
+          url={fireUrl(origin, r.id)}
+          copyText={shareFireText(r.sparks, kindPhrase(r.kind), fireUrl(origin, r.id))}
         />
       </div>
       {!isOwnFire && r.answerCount === 0 && (

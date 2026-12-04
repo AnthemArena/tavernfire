@@ -223,9 +223,16 @@ export default function AnswersFeed() {
                   )}
                 </div>
                 <div className="answer-feed-body">
-                  <p className="hint">
+                  <div className="answer-feed-top">
                     <span className="badge">{kindLabel(e.kind)}</span>
-                  </p>
+                    <ShareAnswer
+                      entryId={e.id}
+                      requestId={e.requestId}
+                      name={e.name}
+                      concept={e.concept}
+                      authorName={e.author?.name ?? null}
+                    />
+                  </div>
                   <h3 className="answer-feed-name">
                     <Link href={`/fires/${e.requestId}#entry-${e.id}`}>{e.name}</Link>
                   </h3>
@@ -255,13 +262,6 @@ export default function AnswersFeed() {
                     <Link className="answer-feed-link" href={`/fires/${e.requestId}#entry-${e.id}`}>
                       See this fire
                     </Link>
-                    <ShareAnswer
-                      entryId={e.id}
-                      requestId={e.requestId}
-                      name={e.name}
-                      concept={e.concept}
-                      authorName={e.author?.name ?? null}
-                    />
                   </div>
                   <p className="hint">
                     Lit by {fire.requesterName}

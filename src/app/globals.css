@@ -2873,20 +2873,53 @@ a.spark-link:focus-visible {
   font-weight: 600;
 }
 
-.share-btn {
+.share-icons {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 4px;
-  min-height: 44px;
+  flex-wrap: nowrap;
+  gap: 2px;
+  margin-left: auto;
+}
+.share-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border: 0;
+  border-radius: 8px;
   background: none;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent);
+  color: var(--muted);
   cursor: pointer;
 }
-.share-btn:hover {
-  text-decoration: underline;
+.share-icon:hover {
+  color: var(--accent);
+  background: var(--chip);
+}
+@media (pointer: coarse) {
+  .share-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+.share-status {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-left: 6px;
+  min-width: 0;
+}
+.share-status:empty {
+  display: none;
+}
+.answer-feed-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.entry-head .share-icons {
+  margin-left: auto;
 }

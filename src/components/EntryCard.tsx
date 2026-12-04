@@ -204,6 +204,13 @@ export default function EntryCard({
           {entry.name}
         </h3>
         {isMine && <span className="badge badge-mine">Your answer</span>}
+        <ShareAnswer
+          entryId={entry.id}
+          requestId={entry.requestId}
+          name={entry.name}
+          concept={entry.concept}
+          authorName={entry.author?.name ?? null}
+        />
       </div>
 
       <p className="entry-concept">{entry.concept}</p>
@@ -228,14 +235,6 @@ export default function EntryCard({
             </span>
           )}
         </span>
-
-        <ShareAnswer
-          entryId={entry.id}
-          requestId={entry.requestId}
-          name={entry.name}
-          concept={entry.concept}
-          authorName={entry.author?.name ?? null}
-        />
 
         {isMine &&
           (timeLeft ? (
