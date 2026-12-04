@@ -238,6 +238,9 @@ export default function RequestView({ id }: { id: string }) {
           </a>
         </p>
       )}
+      {isOwnFire && r.answerCount === 0 && (
+        <p className="stoke-help">No answers yet. Share this fire to get some.</p>
+      )}
       {!isOwnFire && (
         <p className="stoke-help" id="stoke-help">
           A good fire is a question worth answering.
