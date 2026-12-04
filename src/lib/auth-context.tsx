@@ -23,7 +23,7 @@ import {
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { getDb, getFirebaseAuth } from "@/lib/firebase";
 import { nextNameChange } from "@/lib/names";
-import { EMPTY_PROFILE, claimName, loadProfile, saveAvatar, saveBio, type Profile } from "@/lib/display-name";
+import { EMPTY_PROFILE, claimName, loadProfile, saveAvatar, saveCustomAvatar, saveBio, saveLinks, type Profile } from "@/lib/display-name";
 import type { AvatarId } from "@/lib/avatars";
 
 /**
@@ -58,9 +58,13 @@ type AuthContextValue = {
   avatarChangedAt: Date | null;
   /** Save a preset avatar. Throws an AvatarError with a message to show. */
   chooseAvatar: (avatar: AvatarId) => Promise<void>;
+  
+  chooseCustomAvatar: (url: string) => Promise<void>;
   /** The person's "about me" text (empty if none). */
   bio: string;
   /** The person's experience points. */
+  chooseLinks: (links: { kofi?: string; twitter?: string; bluesky?: string; website?: string }) => Promise<void>;
+links: { kofi?: string; twitter?: string; bluesky?: string; website?: string };
   xp: number;
   /** Save the "about me" text. Throws a BioError with a message to show. */
   chooseBio: (bio: string) => Promise<void>;
@@ -153,10 +157,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, profile],
   );
 
+  const chooseCustomAvatar = useCallback(
+    async (url: string) => {
+      if (!user) throw new Error("Not signed in");
+      setProfile(await saveCustomAvatar(user.uid, url, profile));
+    },
+    [user, profile],
+  );
+
+
   const chooseBio = useCallback(
     async (bio: string) => {
       if (!user) throw new Error("Not signed in");
       setProfile(await saveBio(user.uid, bio, profile));
+    },
+    [user, profile],
+  );
+
+  const chooseLinks = useCallback(
+    async (links: { kofi?: string; twitter?: string; bluesky?: string; website?: string }) => {
+      if (!user) throw new Error("Not signed in");
+      setProfile(await saveLinks(user.uid, links, profile));
     },
     [user, profile],
   );
@@ -181,9 +202,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       avatar: profile.avatar,
       avatarChangedAt: profile.avatarChangedAt,
       chooseAvatar,
+      chooseCustomAvatar,
+
       bio: profile.bio,
       xp: profile.xp,
       chooseBio,
+      chooseLinks,
+links: profile.links,
       loading,
       signInWithGoogle,
       signInWithEmail,
@@ -191,7 +216,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       sendPasswordReset,
       signOut,
     }),
-    [user, emailVerified, resendVerification, refreshVerification, profile.displayName, profile.nameChangedAt, profile.avatar, profile.avatarChangedAt, profile.bio, profile.xp, chooseName, chooseAvatar, chooseBio, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, signOut],
+    [user, emailVerified, resendVerification, refreshVerification, profile.displayName, profile.nameChangedAt, profile.avatar, profile.avatarChangedAt, profile.bio, profile.xp, chooseName, chooseAvatar, chooseCustomAvatar, chooseBio, loading, signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

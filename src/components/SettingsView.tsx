@@ -13,8 +13,7 @@ import { NAME_CHANGE_DAYS, NAME_MAX, NameError } from "@/lib/names";
 
 /** Your settings: display name, avatar, bio, email and appearance. Only you see it. */
 export default function SettingsView() {
-  const { user, displayName, bio, chooseBio, avatar, avatarChangedAt, chooseAvatar, chooseName, nameChangeOn, signOut, loading, emailVerified, resendVerification, refreshVerification } =
-    useAuth();
+  const { user, displayName, bio, chooseBio, avatar, avatarChangedAt, chooseAvatar, chooseCustomAvatar, links, chooseLinks, chooseName, nameChangeOn, signOut, loading, emailVerified, resendVerification, refreshVerification } = useAuth();
   useDocumentTitle("Settings");
 
   if (loading) return <p className="muted page-note">Loading…</p>;
@@ -45,6 +44,11 @@ export default function SettingsView() {
         choose={chooseAvatar}
       />
       <BioCard key={bio} bio={bio} save={chooseBio} />
+      <LinksCard
+  key={JSON.stringify(links)}
+  links={links}
+  save={chooseLinks}
+/>
       <EmailCard
         email={user.email}
         verified={emailVerified}
@@ -222,6 +226,73 @@ function BioCard({ bio, save }: { bio: string; save: (bio: string) => Promise<vo
           Bio saved.
         </p>
       )}
+    </section>
+  );
+}
+
+function LinksCard({
+  links,
+  save,
+}: {
+  links: { kofi?: string; twitter?: string; bluesky?: string; website?: string };
+  save: (links: { kofi?: string; twitter?: string; bluesky?: string; website?: string }) => Promise<void>;
+}) {
+  const [kofi, setKofi] = useState(links.kofi ?? "");
+  const [twitter, setTwitter] = useState(links.twitter ?? "");
+  const [bluesky, setBluesky] = useState(links.bluesky ?? "");
+  const [website, setWebsite] = useState(links.website ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const next: { kofi?: string; twitter?: string; bluesky?: string; website?: string } = {};
+      if (kofi.trim()) next.kofi = kofi.trim();
+      if (twitter.trim()) next.twitter = twitter.trim();
+      if (bluesky.trim()) next.bluesky = bluesky.trim();
+      if (website.trim()) next.website = website.trim();
+      await save(next);
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't save those links.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="card" aria-labelledby="links-heading">
+      <h2 className="card-title" id="links-heading">
+        Links
+      </h2>
+      <p className="hint">Optional. Shown on your profile.</p>
+      <form onSubmit={onSubmit}>
+        <div className="field">
+          <label className="label" htmlFor="link-kofi">Ko-fi</label>
+          <input id="link-kofi" className="input" type="url" placeholder="https://ko-fi.com/..." value={kofi} onChange={(e) => { setKofi(e.target.value); setSaved(false); }} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="link-twitter">Twitter / X</label>
+          <input id="link-twitter" className="input" type="url" placeholder="https://x.com/..." value={twitter} onChange={(e) => { setTwitter(e.target.value); setSaved(false); }} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="link-bluesky">Bluesky</label>
+          <input id="link-bluesky" className="input" type="url" placeholder="https://bsky.app/..." value={bluesky} onChange={(e) => { setBluesky(e.target.value); setSaved(false); }} />
+        </div>
+        <div className="field">
+          <label className="label" htmlFor="link-website">Website</label>
+          <input id="link-website" className="input" type="url" placeholder="https://..." value={website} onChange={(e) => { setWebsite(e.target.value); setSaved(false); }} />
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? "Saving…" : "Save links"}
+        </button>
+      </form>
+      {saved && <p className="notice notice-success" role="status">Links saved.</p>}
     </section>
   );
 }

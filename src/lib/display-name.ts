@@ -9,15 +9,17 @@ export type Profile = {
   nameKey: string | null;
   nameChangedAt: Date | null;
   /** The preset avatar the member chose, or null (the first letter of the name is shown). */
-  avatar: AvatarId | null;
+  avatar: string | null;
   avatarChangedAt: Date | null;
   /** The member's "about me" text; empty when they have not written one. */
   bio: string;
+  links: { kofi?: string; twitter?: string; bluesky?: string; website?: string };
+
   /** Experience points, kept by a Cloud Function (never written by the app). */
   xp: number;
 };
 
-export const EMPTY_PROFILE: Profile = { displayName: null, nameKey: null, nameChangedAt: null, avatar: null, avatarChangedAt: null, bio: "", xp: 0 };
+export const EMPTY_PROFILE: Profile = { displayName: null, nameKey: null, nameChangedAt: null, avatar: null, avatarChangedAt: null, bio: "", links: {}, xp: 0 };
 
 export async function loadProfile(uid: string): Promise<Profile> {
   const snap = await getDoc(doc(getDb(), "users", uid));
@@ -27,9 +29,10 @@ export async function loadProfile(uid: string): Promise<Profile> {
     displayName: typeof d.displayName === "string" ? d.displayName : null,
     nameKey: typeof d.nameKey === "string" ? d.nameKey : null,
     nameChangedAt: d.nameChangedAt?.toDate?.() ?? null,
-    avatar: isAvatarId(d.avatar) ? d.avatar : null,
+    avatar: typeof d.avatar === "string" ? d.avatar : null,
     avatarChangedAt: d.avatarChangedAt?.toDate?.() ?? null,
     bio: typeof d.bio === "string" ? d.bio : "",
+    links: typeof d.links === "object" && d.links !== null ? d.links : {},
     xp: typeof d.xp === "number" && d.xp > 0 ? d.xp : 0,
   };
 }
@@ -105,6 +108,23 @@ export async function saveAvatar(uid: string, avatar: AvatarId, current: Profile
   return { ...current, avatar, avatarChangedAt: new Date() };
 }
 
+/** Save a custom avatar URL. Same cooldown and fields as a pack avatar. */
+export async function saveCustomAvatar(uid: string, url: string, current: Profile): Promise<Profile> {
+  if (current.avatar === url) return current;
+  const wait = nextAvatarChange(current.avatarChangedAt, new Date());
+  if (wait) {
+    throw new AvatarError(
+      `You can change your avatar again ${describeWhen(wait, new Date())}.`,
+    );
+  }
+  try {
+    await updateDoc(doc(getDb(), "users", uid), { avatar: url, avatarChangedAt: serverTimestamp() });
+  } catch {
+    throw new AvatarError("Couldn't save that avatar. Try again.");
+  }
+  return { ...current, avatar: url, avatarChangedAt: new Date() };
+}
+
 /** Save the "about me" text. Throws a BioError with a message to show. */
 export async function saveBio(uid: string, raw: string, current: Profile): Promise<Profile> {
   const bio = validateBio(raw);
@@ -115,4 +135,18 @@ export async function saveBio(uid: string, raw: string, current: Profile): Promi
     throw new BioError("Couldn't save that. Try again.");
   }
   return { ...current, bio };
+}
+
+/** Save optional social links. Empty object clears them. */
+export async function saveLinks(
+  uid: string,
+  links: { kofi?: string; twitter?: string; bluesky?: string; website?: string },
+  current: Profile,
+): Promise<Profile> {
+  try {
+    await updateDoc(doc(getDb(), "users", uid), { links });
+  } catch {
+    throw new Error("Couldn't save those links. Try again.");
+  }
+  return { ...current, links };
 }

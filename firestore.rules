@@ -59,8 +59,11 @@ service cloud.firestore {
     // The preset avatars: a pack name and a number, e.g. demon-12. Keep in step with
     // PACKS in src/lib/avatars.ts (a test checks this).
     function validAvatar(a) {
-      return a is string && a.matches('(demon|undead)-([1-9]|[1-4][0-9]|50)');
-    }
+  return a is string && (
+    a.matches('(demon|undead)-([1-9]|[1-4][0-9]|50)')
+    || a.matches('https://firebasestorage\\.googleapis\\.com/.*')
+  );
+}
 
     // A bio: text, at most 280 characters (BIO_MAX in src/lib/bio.ts), no web addresses.
     function validBio(b) {
@@ -72,6 +75,20 @@ service cloud.firestore {
       return me.get('avatarChangedAt', null) == null
         || request.time > me.avatarChangedAt + duration.value(60, 'm');
     }
+
+    // Optional social links. https only, short, only the keys we recognise.
+function validLink(url) {
+  return url is string && url.size() <= 200 && url.matches('https://.*');
+}
+
+function validLinks(l) {
+  return l is map
+    && l.keys().hasOnly(['kofi', 'twitter', 'bluesky', 'website'])
+    && (!('kofi' in l) || validLink(l.kofi))
+    && (!('twitter' in l) || validLink(l.twitter))
+    && (!('bluesky' in l) || validLink(l.bluesky))
+    && (!('website' in l) || validLink(l.website));
+}
 
     // Public profiles. Anyone can read. The profile starts with no name
     // (displayName null); the owner then claims one through displayNames below.
@@ -113,6 +130,11 @@ service cloud.firestore {
       allow update: if isOwner(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bio'])
         && validBio(request.resource.data.bio);
+
+        // Optional social links. Owner only; empty map clears them.
+allow update: if isOwner(uid)
+  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['links'])
+  && validLinks(request.resource.data.links);
 
       allow delete: if false;
     }
